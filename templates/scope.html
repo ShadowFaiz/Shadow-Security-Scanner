@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Scope Management</title>
+<style>
+body {
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: Arial;
+    padding: 30px;
+}
+.container { max-width: 900px; margin: auto; }
+.panel {
+    background: #151e30;
+    padding: 22px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+input, button {
+    padding: 12px;
+    border: 0;
+    border-radius: 7px;
+}
+input { width: 65%; background: #0b1120; color: white; }
+button { background: #3979e8; color: white; cursor: pointer; }
+.remove { background: #dc3545; }
+.host {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    border-bottom: 1px solid #34445d;
+}
+a { color: #7db5ff; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Scope Management</h1>
+<p>Manage explicitly authorized scan targets.</p>
+
+<div class="panel">
+<h2>Add Authorized Host</h2>
+
+<form method="POST">
+    <input type="text" name="host"
+           placeholder="your-domain.example" required>
+    <button type="submit">Add Host</button>
+</form>
+</div>
+
+<div class="panel">
+<h2>Authorized Hosts</h2>
+
+{% for host in hosts %}
+<div class="host">
+    <span>{{ host }}</span>
+
+    <form method="POST" action="/scope/remove">
+        <input type="hidden" name="host" value="{{ host }}">
+        <button class="remove" type="submit">Remove</button>
+    </form>
+</div>
+{% else %}
+<p>No authorized hosts configured.</p>
+{% endfor %}
+
+</div>
+
+<a href="/">← Back to Dashboard</a>
+
+</div>
+</body>
+</html>

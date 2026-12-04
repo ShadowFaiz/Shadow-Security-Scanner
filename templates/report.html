@@ -1,0 +1,374 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Audit Report</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 35px;
+    color: #222;
+    background: #f8fafc;
+}
+
+.container {
+    max-width: 1200px;
+    margin: auto;
+}
+
+.panel {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    margin-bottom: 22px;
+    border: 1px solid #ddd;
+}
+
+.download-btn {
+    display: inline-block;
+    padding: 12px 18px;
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    margin: 10px 0;
+}
+
+.download-btn:hover {
+    background: #1d4ed8;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin: 20px 0;
+}
+
+.card {
+    background: #f1f5f9;
+    padding: 16px;
+    border-radius: 8px;
+}
+
+.card p {
+    color: #64748b;
+    margin: 0 0 8px;
+}
+
+.card h2 {
+    margin: 0;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: left;
+    word-break: break-word;
+}
+
+th {
+    background: #eee;
+}
+
+.High { color: #c00; }
+.Medium { color: #b36b00; }
+.Low { color: #2463aa; }
+.Info { color: #64748b; }
+
+a {
+    color: #2563eb;
+}
+
+@media(max-width: 700px) {
+    body {
+        margin: 10px;
+    }
+
+    table {
+        font-size: 13px;
+    }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>Shadow Web Security Audit Report</h1>
+
+<a href="{{ url_for('download_pdf', scan_id=scan_id) }}"
+   class="download-btn">
+    Download PDF Report
+</a>
+
+<div class="panel">
+    <h2>Scan Information</h2>
+
+    <p><b>Target:</b> {{ report.target }}</p>
+    <p><b>Date:</b> {{ scanned_at }}</p>
+    <p><b>Pages:</b> {{ report.pages|length }}</p>
+    <p><b>Endpoints:</b> {{ report.endpoints|length }}</p>
+    <p><b>Forms:</b> {{ report.forms|length }}</p>
+    <p><b>Findings:</b> {{ report.findings|length }}</p>
+</div>
+
+<div class="panel">
+    <h2>Severity Summary</h2>
+
+    <div class="cards">
+        <div class="card">
+            <p>Critical</p>
+            <h2 class="High">
+                {{ report.summary.severity_counts.Critical }}
+            </h2>
+        </div>
+
+        <div class="card">
+            <p>High</p>
+            <h2 class="High">
+                {{ report.summary.severity_counts.High }}
+            </h2>
+        </div>
+
+        <div class="card">
+            <p>Medium</p>
+            <h2 class="Medium">
+                {{ report.summary.severity_counts.Medium }}
+            </h2>
+        </div>
+
+        <div class="card">
+            <p>Low</p>
+            <h2 class="Low">
+                {{ report.summary.severity_counts.Low }}
+            </h2>
+        </div>
+
+        <div class="card">
+            <p>Informational</p>
+            <h2>
+                {{ report.summary.severity_counts.Info }}
+            </h2>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Detection Confidence</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Confidence</th>
+                <th>Findings</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>High</td>
+                <td>{{ report.summary.confidence_counts.High }}</td>
+            </tr>
+            <tr>
+                <td>Medium</td>
+                <td>{{ report.summary.confidence_counts.Medium }}</td>
+            </tr>
+            <tr>
+                <td>Low</td>
+                <td>{{ report.summary.confidence_counts.Low }}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="panel">
+    <h2>Vulnerability Categories</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Findings</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for category, count in report.summary.category_counts.items() %}
+            <tr>
+                <td>{{ category }}</td>
+                <td>{{ count }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="2">No categories recorded.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="panel">
+    <h2>Security Findings</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Severity</th>
+                <th>Issue</th>
+                <th>Category</th>
+                <th>Confidence</th>
+                <th>URL</th>
+                <th>Evidence</th>
+                <th>Remediation</th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for item in report.findings %}
+        <tr>
+            <td class="{{ item.severity }}">
+                {{ item.severity }}
+            </td>
+
+            <td>{{ item.issue }}</td>
+            <td>{{ item.category }}</td>
+            <td>{{ item.confidence }}</td>
+
+            <td>
+                {% if item.affected_urls %}
+                    {% for url in item.affected_urls %}
+                        <div>
+                            <a href="{{ url }}" target="_blank"
+                               rel="noopener noreferrer">
+                                {{ url }}
+                            </a>
+                        </div>
+                    {% endfor %}
+                {% elif item.url %}
+                    <a href="{{ item.url }}" target="_blank"
+                       rel="noopener noreferrer">
+                        {{ item.url }}
+                    </a>
+                {% else %}
+                    N/A
+                {% endif %}
+            </td>
+
+            <td>{{ item.evidence }}</td>
+            <td>{{ item.remediation }}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="7">No findings recorded.</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="panel">
+    <h2>Discovered Pages</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>URL</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for page in report.pages %}
+        <tr>
+            <td>{{ page.url }}</td>
+            <td>{{ page.status }}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="2">No pages recorded.</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="panel">
+    <h2>Discovered Endpoints</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Method</th>
+                <th>Endpoint</th>
+                <th>Source</th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for endpoint in report.endpoints %}
+        <tr>
+            <td>{{ endpoint.method }}</td>
+            <td>{{ endpoint.url }}</td>
+            <td>{{ endpoint.source }}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="3">No endpoints discovered.</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="panel">
+    <h2>Discovered Forms</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Page</th>
+                <th>Action</th>
+                <th>Method</th>
+                <th>Password Field</th>
+                <th>CSRF Token</th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for form in report.forms %}
+        <tr>
+            <td>{{ form.page_url }}</td>
+            <td>{{ form.action }}</td>
+            <td>{{ form.method }}</td>
+            <td>{{ "Yes" if form.has_password else "No" }}</td>
+            <td>{{ "Yes" if form.has_csrf_token else "No" }}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="5">No forms discovered.</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="panel">
+    <h2>Disclaimer</h2>
+
+    <p>
+        This report contains automated security observations.
+        Findings require manual validation. The absence of findings
+        does not prove that the application is secure.
+    </p>
+</div>
+
+</div>
+</body>
+</html>

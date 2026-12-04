@@ -1,0 +1,441 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow Web Security Scanner</title>
+
+<style>
+* { box-sizing: border-box; }
+
+.dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin: 25px 0;
+}
+
+.card {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+}
+
+.card h3 {
+    color: #94a3b8;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.card p {
+    color: #f8fafc;
+    font-size: 28px;
+    font-weight: bold;
+    margin: 0;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: Arial, sans-serif;
+}
+
+.container { max-width: 1200px; margin: auto; }
+
+.panel {
+    background: #151e30;
+    padding: 22px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    border: 1px solid #27344b;
+}
+
+h1 { color: #7db5ff; }
+
+input, select {
+    background: #0b1120;
+    color: white;
+    border: 1px solid #34445d;
+    padding: 12px;
+    border-radius: 8px;
+}
+
+input[type=url] { width: 70%; }
+
+button {
+    padding: 12px 18px;
+    border: 0;
+    background: #3979e8;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 15px;
+}
+
+.stat {
+    background: #202b40;
+    padding: 18px;
+    border-radius: 10px;
+}
+
+.stat h2 { color: #7db5ff; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #34445d;
+    text-align: left;
+}
+
+td { word-break: break-word; }
+
+.High { color: #ff6868; }
+.Medium { color: #ffbd59; }
+.Low { color: #79b3ff; }
+.Info { color: #aab6c5; }
+.Informational { color: #aab6c5; }
+
+.toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+}
+
+a { color: #7db5ff; }
+
+@media(max-width: 700px) {
+    body { padding: 10px; }
+    input[type=url] { width: 100%; }
+    table { font-size: 13px; }
+    th, td { padding: 8px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>Shadow Web Security Scanner</h1>
+<p>Automated web security assessment dashboard</p>
+
+<div class="panel">
+<h2>New Scan</h2>
+
+<form method="POST">
+    <input type="url" name="target"
+        placeholder="https://localhost:8000"
+        required>
+    <button type="submit">Start Scan</button>
+</form>
+
+<p>
+    Scanning is restricted to explicitly authorized targets.
+    Public targets must be owned by you or covered by testing permission.
+</p>
+
+<a href="{{ url_for('scope_management') }}">
+    Manage Authorized Hosts
+</a>
+
+</div>
+
+{% if error %}
+<div class="panel">
+    <p>{{ error }}</p>
+</div>
+{% endif %}
+
+{% if report %}
+<div class="panel">
+<h2>Scan Summary</h2>
+
+<div class="stats">
+    <div class="stat">
+        <p>Pages</p>
+        <h2>{{ report.pages|length }}</h2>
+    </div>
+
+    <div class="stat">
+        <p>Total Findings</p>
+        <h2>{{ report.findings|length }}</h2>
+    </div>
+
+    <div class="stat">
+        <p>High</p>
+        <h2>{{ report.findings
+        |selectattr('severity','equalto','High')
+        |list|length }}</h2>
+    </div>
+
+    <div class="stat">
+        <p>Medium</p>
+        <h2>{{ report.findings
+        |selectattr('severity','equalto','Medium')
+        |list|length }}</h2>
+    </div>
+</div>
+
+<!-- B: Additional Security Summary Cards -->
+<div class="dashboard-cards">
+
+    <div class="card">
+        <h3>Critical</h3>
+        <p>{{ report.summary.severity_counts.Critical }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Low</h3>
+        <p>{{ report.summary.severity_counts.Low }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Informational</h3>
+        <p>{{ report.summary.severity_counts.Info }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Endpoints Discovered</h3>
+        <p>{{ report.summary.total_endpoints_discovered }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Forms Discovered</h3>
+        <p>{{ report.summary.total_forms_discovered }}</p>
+    </div>
+
+</div>
+</div>>
+</div>
+
+<div class="panel">
+<h2>Findings</h2>
+
+<div class="toolbar">
+    <input id="search" placeholder="Search findings...">
+
+    <select id="severity">
+        <option value="">All severities</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+        <option value="Info">Info</option>
+        <option value="Informational">Informational</option>
+    </select>
+</div>
+
+<div class="dashboard-cards">
+
+    <div class="card">
+        <h3>Total Findings</h3>
+        <p>{{ report.findings|length }}</p>
+    </div>
+
+    <div class="card">
+        <h3>High Risk</h3>
+        <p>
+        {{ report.findings|selectattr("severity", "equalto", "High")|list|length }}
+        </p>
+    </div>
+
+    <div class="card">
+        <h3>Medium Risk</h3>
+        <p>
+        {{ report.findings|selectattr("severity", "equalto", "Medium")|list|length }}
+        </p>
+    </div>
+
+    <div class="card">
+        <h3>Low Risk</h3>
+        <p>
+        {{ report.findings|selectattr("severity", "equalto", "Low")|list|length }}
+        </p>
+    </div>
+
+    <div class="card">
+        <h3>Pages Scanned</h3>
+        <p>{{ report.pages|length }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Risk Score</h3>
+        <p>
+        {{ report.findings|sum(attribute="score") }}
+        </p>
+    </div>
+
+</div>
+
+<table id="findingsTable">
+<thead>
+<tr>
+    <th>Severity</th>
+    <th>Category</th>
+    <th>Issue</th>
+    <th>Affected URLs</th>
+    <th>Evidence</th>
+    <th>Remediation</th>
+</tr>
+</thead>
+
+<tbody>
+{% for item in report.findings %}
+<tr data-severity="{{ item.severity }}">
+    <td class="{{ item.severity }}">{{ item.severity }}</td>
+    <td>{{ item.category }}</td>
+    <td>{{ item.issue }}</td>
+
+    <td>
+        {% for url in item.affected_urls %}
+            <div><a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url }}</a></div>
+        {% endfor %}
+    </td>
+
+    <td>{{ item.evidence }}</td>
+    <td>{{ item.remediation }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<!-- C: Confidence and Category Analytics -->
+<div class="panel">
+<h2>Security Analytics</h2>
+
+<h3>Finding Confidence</h3>
+
+<div class="dashboard-cards">
+    <div class="card">
+        <h3>High Confidence</h3>
+        <p>{{ report.summary.confidence_counts.High }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Medium Confidence</h3>
+        <p>{{ report.summary.confidence_counts.Medium }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Low Confidence</h3>
+        <p>{{ report.summary.confidence_counts.Low }}</p>
+    </div>
+</div>
+
+<h3>Findings by Category</h3>
+
+{% for category, count in report.summary.category_counts.items() %}
+<div class="card" style="margin-bottom: 10px;">
+    <h3>{{ category }}</h3>
+    <p>{{ count }}</p>
+</div>
+{% else %}
+<p>No security findings available.</p>
+{% endfor %}
+
+</div>
+
+<div class="panel">
+<h2>Pages</h2>
+
+{% for page in report.pages %}
+<p>{{ page.status }} — {{ page.url }}</p>
+{% endfor %}
+</div>
+
+<div class="panel">
+<h2>Export</h2>
+<a href="/report/{{ scan_id }}" target="_blank">
+    Open HTML Report
+</a>
+</div>
+{% endif %}
+
+<div class="panel">
+
+<form method="POST"
+      action="{{ url_for('clear_history') }}"
+      onsubmit="return confirm('Are you sure you want to delete ALL scan history? This cannot be undone.');">
+
+    <button type="submit" class="delete-all-btn">
+        Clear All History
+    </button>
+
+</form>
+
+<h2>Scan History</h2>
+
+<table>
+<thead>
+<tr>
+    <th>Target</th>
+    <th>Date</th>
+    <th>Pages</th>
+    <th>Findings</th>
+    <th>High</th>
+    <th>Report</th>
+</tr>
+</thead>
+
+<tbody>
+{% for item in history %}
+<tr>
+    <td>{{ item.target }}</td>
+    <td>{{ item.scanned_at }}</td>
+    <td>{{ item.pages }}</td>
+    <td>{{ item.findings }}</td>
+    <td class="High">{{ item.high }}</td>
+    <td>
+        <a href="/report/{{ item.id }}">View</a>
+    </td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+const search = document.getElementById("search");
+const severity = document.getElementById("severity");
+const table = document.getElementById("findingsTable");
+
+function filterRows() {
+    if (!table) return;
+
+    const query = search.value.toLowerCase();
+    const level = severity.value;
+
+    table.querySelectorAll("tbody tr").forEach(row => {
+        const text = row.innerText.toLowerCase();
+        const rowSeverity = row.dataset.severity;
+
+        row.style.display =
+            text.includes(query) &&
+            (!level || rowSeverity === level)
+            ? "" : "none";
+    });
+}
+
+if (search && severity) {
+    search.addEventListener("input", filterRows);
+    severity.addEventListener("change", filterRows);
+}
+</script>
+
+</body>
+</html>
